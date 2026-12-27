@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "asset_id": "a4eb65f3-44f4-41b9-8a70-1e976ebe1704",
-  "project_id": "6c2e8161-96d1-4e06-8fad-15cf0eda636e",
-  "url": "/__l5e/assets-v1/a4eb65f3-44f4-41b9-8a70-1e976ebe1704/gun-4-6.glb",
-  "r2_key": "a/v1/6c2e8161-96d1-4e06-8fad-15cf0eda636e/a4eb65f3-44f4-41b9-8a70-1e976ebe1704/gun-4-6.glb",
+  "asset_id": "595b6b2e-9be3-4f64-b2f4-0b1baba00ac8",
+  "project_id": "b3fbf2d0-ce90-4d01-a110-2cddfcb40b63",
+  "url": "/__l5e/assets-v1/595b6b2e-9be3-4f64-b2f4-0b1baba00ac8/gun-4-6.glb",
+  "r2_key": "a/v1/b3fbf2d0-ce90-4d01-a110-2cddfcb40b63/595b6b2e-9be3-4f64-b2f4-0b1baba00ac8/gun-4-6.glb",
   "original_filename": "gun-4-6.glb",
-  "size": 61916,
+  "size": 51980,
   "content_type": "model/gltf-binary",
-  "created_at": "2026-12-22T15:32:46Z"
+  "created_at": "2026-12-27T08:55:16Z"
 }

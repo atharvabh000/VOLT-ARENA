@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "asset_id": "9337be0e-6822-466b-b45b-2fc5d7a5bb13",
-  "project_id": "6c2e8161-96d1-4e06-8fad-15cf0eda636e",
-  "url": "/__l5e/assets-v1/9337be0e-6822-466b-b45b-2fc5d7a5bb13/gear-goggles.glb",
-  "r2_key": "a/v1/6c2e8161-96d1-4e06-8fad-15cf0eda636e/9337be0e-6822-466b-b45b-2fc5d7a5bb13/gear-goggles.glb",
+  "asset_id": "0246e082-3e7c-4fec-b3c2-9c674d7188fe",
+  "project_id": "b3fbf2d0-ce90-4d01-a110-2cddfcb40b63",
+  "url": "/__l5e/assets-v1/0246e082-3e7c-4fec-b3c2-9c674d7188fe/gear-goggles.glb",
+  "r2_key": "a/v1/b3fbf2d0-ce90-4d01-a110-2cddfcb40b63/0246e082-3e7c-4fec-b3c2-9c674d7188fe/gear-goggles.glb",
   "original_filename": "gear-goggles.glb",
-  "size": 27400,
+  "size": 12320,
   "content_type": "model/gltf-binary",
-  "created_at": "2026-12-22T15:33:20Z"
+  "created_at": "2026-12-27T08:55:59Z"
 }

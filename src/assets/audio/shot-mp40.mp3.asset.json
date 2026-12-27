@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "asset_id": "bd9a35f2-f4f7-401e-a1d4-47d888084e31",
-  "project_id": "6c2e8161-96d1-4e06-8fad-15cf0eda636e",
-  "url": "/__l5e/assets-v1/bd9a35f2-f4f7-401e-a1d4-47d888084e31/shot-mp40.mp3",
-  "r2_key": "a/v1/6c2e8161-96d1-4e06-8fad-15cf0eda636e/bd9a35f2-f4f7-401e-a1d4-47d888084e31/shot-mp40.mp3",
+  "asset_id": "c522abeb-e054-456f-ab61-3c2c4ddb8fd2",
+  "project_id": "b3fbf2d0-ce90-4d01-a110-2cddfcb40b63",
+  "url": "/__l5e/assets-v1/c522abeb-e054-456f-ab61-3c2c4ddb8fd2/shot-mp40.mp3",
+  "r2_key": "a/v1/b3fbf2d0-ce90-4d01-a110-2cddfcb40b63/c522abeb-e054-456f-ab61-3c2c4ddb8fd2/shot-mp40.mp3",
   "original_filename": "shot-mp40.mp3",
-  "size": 11865,
+  "size": 9134,
   "content_type": "audio/mpeg",
-  "created_at": "2026-12-26T08:57:30Z"
+  "created_at": "2026-12-27T09:02:57Z"
 }
