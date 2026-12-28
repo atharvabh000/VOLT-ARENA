@@ -116,6 +116,7 @@ export function createGun(weapon: WeaponInfo): Group {
         model.position.set(0, BORE_Y - bore, STOCK_Z + src.box.min.z);
       }
       group.add(model);
+      group.userData["length"] = src.box.max.z - src.box.min.z;
 
       const clip =
         src.clips.find((c) => c.name === "magazine-open") ??

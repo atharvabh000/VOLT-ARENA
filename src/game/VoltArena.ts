@@ -65,6 +65,7 @@ import {
 import "./volt.css";
 import { attachHuman, GEAR_NAMES, FABRIC_NAMES, FIGHTER_SCALE } from "./humans";
 import { createGun } from "./guns";
+import { createHands } from "./hands";
 import { SOUND_URLS } from "./sounds";
 
 const mt = (n, e, t) => {
@@ -229,6 +230,7 @@ const bi = {
     motion: !0,
     aimAssist: !0,
     quality: "detail",
+    volume: 70,
     bindings: {
       forward: "KeyW",
       back: "KeyS",
@@ -285,6 +287,7 @@ function Ob() {
       fov: Jf(n.fov, 60, 100, ai.fov),
       motion: typeof n.motion == "boolean" ? n.motion : ai.motion,
       quality: n.quality === "smooth" ? "smooth" : "detail",
+      volume: Jf(n.volume, 0, 100, ai.volume),
       bindings: t ? Object.fromEntries(Pi.map((i) => [i, e[i]])) : ai.bindings,
     };
   } catch {
@@ -307,7 +310,7 @@ const rp = ["SMG", "AR", "Shotgun", "Sniper", "Melee"],
     ["AN94", "AR", "1-0", 27, 0.1, 30, 58, 1, 0.016, 1.7, "an94", "rifle"],
     ["AK47", "AR", "1-8", 33, 0.1, 30, 54, 1, 0.024, 1.7, "ak47", "rifle"],
     ["XM8", "AR", "1-7", 26, 0.08, 30, 56, 1, 0.017, 1.7, "xm8", "rifle"],
-    ["PARAFAL", "AR", "1-10", 36, 0.13, 20, 62, 1, 0.018, 1.7, "parafal", "rifle"],
+    ["ParaFAL", "AR", "1-10", 36, 0.13, 20, 62, 1, 0.018, 1.7, "parafal", "rifle"],
     ["Kar98k", "Sniper", "3-0", 82, 1.15, 5, 95, 1, 0.004, 2.4, "kar98k", "bolt"],
     ["AWM", "Sniper", "3-1", 100, 1.35, 5, 110, 1, 0.003, 2.4, "awm", "bolt"],
     ["M82B", "Sniper", "3-9", 95, 0.75, 10, 120, 1, 0.006, 2.4, "m82b", "bolt"],
@@ -352,7 +355,9 @@ const rp = ["SMG", "AR", "Shotgun", "Sniper", "Melee"],
       variant: i,
     })),
   ],
-  BOT_NAMES = ["AYUSH", "RUDRA", "ANSH", "ARJUN", "KABIR", "VIHAAN", "AARAV", "ISHAAN", "DHRUV", "KARAN", "ROHAN", "YASH", "ADITYA", "VEER", "DEV", "RAGHAV", "KUNAL", "NIKHIL", "SAHIL", "TANISH"],
+  // The rivals. Each name always has the same face, outfit and headgear (see botLook), match after match.
+  BOT_NAMES = ["AYUSH", "RUDRA", "ANSH", "AARAV", "VIVAAN", "ARJUN", "KABIR", "DEV", "REYANSH", "ISHAAN"],
+  botLook = (j) => ({ operator: (j * 3 + 1) % 16, suit: (j * 3) % 10, trim: (j + 2) % 8, gear: (j * 2 + 3) % GEAR_NAMES.length, fabric: j % FABRIC_NAMES.length }),
   pick = (n) => Math.floor(Math.random() * n),
   shuffled = (a) => {
     const b = a.slice();
@@ -480,15 +485,11 @@ class id {
       Mi(-r, -1, -r, r, 0, r),
     ]),
       this.actors.forEach((s) => this.spawn(s, !0)));
-    // Each match the rivals get new names, looks and guns.
-    const names = shuffled(BOT_NAMES),
-      ops = shuffled(vs.map((s, a) => a)),
+    // Each match draws five of the ten rivals. A rival keeps their name and look; only the gun changes.
+    const cast = shuffled(BOT_NAMES.map((s, a) => a)),
       guns = zi.filter((s) => s.capacity);
     this.actors.forEach((s) => {
-      s.id &&
-        ((ci[s.id] = names[s.id]),
-        (s.look = { operator: ops[s.id], suit: pick(xr.length), trim: pick(Ss.length), gear: pick(tu.length), fabric: pick(FABRIC_NAMES.length) }),
-        (s.weapon = guns[pick(guns.length)]));
+      s.id && ((ci[s.id] = BOT_NAMES[cast[s.id]]), (s.look = botLook(cast[s.id])), (s.weapon = guns[pick(guns.length)]));
     });
   }
   accessible(e, t, i = 0, r = 0.42) {
@@ -1115,6 +1116,10 @@ function Wb(n) {
   i.add(m);
   const R = new tn();
   i.add(R);
+  // First-person arms and hands, mounted on the weapon so they follow sway, recoil and reloads.
+  const hands = createHands(),
+    RELOAD_STYLE = { "reload-bolt": "bolt", "reload-shells": "shells", "reload-lever": "lever" };
+  R.add(hands);
   let w, v;
   const M = document.createElement("div");
   ((M.className = "volt-damage-layer"), n.appendChild(M));
@@ -1190,6 +1195,13 @@ function Wb(n) {
           Ze = (runK += (($.sprint && !H ? 1 : 0) - runK) * (1 - Math.exp(-9 * ye))),
           Ae = Math.max(-1, Math.min(1, $.velocityY / 7));
         v && v.userData.reload && v.userData.reload(We);
+        hands.userData.update({
+          style: RELOAD_STYLE[$.weapon.reloadSound] ?? "mag",
+          reload: $.reload > 0 && $.weapon.reload ? 1 - $.reload / $.weapon.reload : -1,
+          melee: Le,
+          length: v && v.userData.length,
+          sleeve: xr[(xe && xe.suit) ?? 0][1],
+        });
         (R.position.set(0.32 * (1 - G) + 0.11 * Ze, -0.275 + 0.145 * G - j * 0.5 - 0.22 * We - 0.08 * Ze - 0.05 * Ae + Math.abs(Math.sin(k)) * 0.022 * Ze, -0.62 + $.recoil * 0.105),
           R.rotation.set(-0.07 + 0.3 * We - 0.19 * Ze + 0.09 * Ae, 0.065 * (1 - G), -0.085 - 0.2 * Ze),
           Le &&
@@ -1379,6 +1391,20 @@ function jb({ settings: n, onChange: e, onClose: t }) {
               T.jsxs("label", {
                 className: "volt-slider",
                 children: [
+                  T.jsxs("span", { children: ["Sound volume ", T.jsxs("b", { children: [n.volume, "%"] })] }),
+                  T.jsx("input", {
+                    type: "range",
+                    min: "0",
+                    max: "100",
+                    step: "5",
+                    value: n.volume,
+                    onChange: (u) => e({ ...n, volume: +u.target.value }),
+                  }),
+                ],
+              }),
+              T.jsxs("label", {
+                className: "volt-slider",
+                children: [
                   T.jsxs("span", { children: ["Field of view ", T.jsxs("b", { children: [n.fov, "°"] })] }),
                   T.jsx("input", {
                     type: "range",
@@ -1550,7 +1576,7 @@ function _b({ profile: n, onClose: e, onUnlock: t, onEquip: i }) {
           children: [
             T.jsxs("div", {
               children: [
-                T.jsx("span", { children: "OFFLINE INVENTORY / 50 ITEMS" }),
+                T.jsx("span", { children: `OFFLINE INVENTORY / ${zi.length} ITEMS` }),
                 T.jsxs("h2", { id: "armory-title", children: ["Armory", T.jsx("span", { children: "." })] }),
               ],
             }),
@@ -1567,7 +1593,7 @@ function _b({ profile: n, onClose: e, onUnlock: t, onEquip: i }) {
           className: "volt-class-tabs",
           "aria-label": "Weapon classes",
           children: rp.map((f) =>
-            T.jsxs("button", { "aria-pressed": f === s, onClick: () => d(f), children: [f, " ", T.jsx("small", { children: "10" })] }, f),
+            T.jsxs("button", { "aria-pressed": f === s, onClick: () => d(f), children: [f, " ", T.jsx("small", { children: zi.filter((x) => x.category === f).length })] }, f),
           ),
         }),
         T.jsxs("div", {
@@ -1691,7 +1717,7 @@ function Zb() {
       }
       if (!e) {
         e = n.createGain();
-        e.gain.value = s ? 0 : 0.5;
+        e.gain.value = s ? 0 : vol;
         const lim = n.createDynamicsCompressor();
         ((lim.threshold.value = -8), (lim.ratio.value = 12), (lim.attack.value = 0.002), (lim.release.value = 0.12), e.connect(lim).connect(n.destination));
       }
@@ -1736,7 +1762,11 @@ function Zb() {
   return {
     start: a,
     mute(c) {
-      ((s = c), n && e && e.gain.setTargetAtTime(c ? 0 : 0.5, n.currentTime, 0.025));
+      ((s = c), n && e && e.gain.setTargetAtTime(c ? 0 : vol, n.currentTime, 0.025));
+    },
+    // Master volume from the settings slider, 0 to 100.
+    volume(c) {
+      ((vol = (Math.max(0, Math.min(100, c)) / 100) * 0.72), n && e && !s && e.gain.setTargetAtTime(vol, n.currentTime, 0.025));
     },
     fire(c, u = 1) {
       if (c.sound && sample(c.sound, 1.5 * u, 0.97 + Math.random() * 0.06)) return;
@@ -2158,7 +2188,7 @@ export default function VoltArena() {
       (H.start(), H.mute(!fe), $(!fe));
     },
     _e = Oe.useCallback((Z) => {
-      ((y.current = Z), p(Z), Lb(Z));
+      ((y.current = Z), p(Z), Lb(Z), H.volume(Z.volume));
     }, []),
     Le = Oe.useCallback(
       (Z) => {

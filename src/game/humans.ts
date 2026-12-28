@@ -95,7 +95,9 @@ const FABRICS: readonly (readonly string[] | null)[] = [
 const TIGER = 5;
 
 /** Bots and fighters are drawn this much larger than life. */
-export const FIGHTER_SCALE = 1.12;
+export const FIGHTER_SCALE = 1.14;
+/** Fighters are drawn this much broader than the source bodies, for a fuller build that reads at a distance. */
+const BUILD = 1.07;
 
 // Feel constants for the bone poses.
 const KNEE_BASE = 0.1;
@@ -345,7 +347,7 @@ export function attachHuman(rig: HumanRig, look: HumanLook) {
       const k = entry.height / src.height;
       const wrap = new Group();
       wrap.rotation.y = Math.PI; // models face +Z, the game faces -Z
-      wrap.scale.setScalar(k);
+      wrap.scale.set(k * BUILD, k, k * BUILD);
       wrap.position.y = -src.minY * k;
       wrap.add(body);
 
