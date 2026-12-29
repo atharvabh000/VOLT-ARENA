@@ -1680,7 +1680,8 @@ function Zb() {
     i = 0,
     r = 0,
     s = !1,
-    loading = !1;
+    loading = !1,
+    vol = (Ob().volume / 100) * 0.72;
   const bufs = {},
     voices = [];
   // Recorded shots and reloads; returns false until the recording has loaded.
