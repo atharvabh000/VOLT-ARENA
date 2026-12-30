@@ -9,9 +9,17 @@ describe("bot identities", () => {
     const names = /BOT_NAMES = (\[[^\]]+\])/.exec(src)?.[1] ?? "[]";
     expect(JSON.parse(names)).toEqual(["AYUSH", "RUDRA", "ANSH", "AARAV", "VIVAAN", "ARJUN", "KABIR", "DEV", "REYANSH", "ISHAAN"]);
   });
-  it("gives a bot its look from its name, never at random", () => {
-    const look = /botLook = \(j\) => \(\{[^\n]+/.exec(src)?.[0] ?? "random";
-    expect(look).not.toMatch(/random|pick\(/);
+  it("gives a bot the same look across matches", () => {
+    const expr = /botLook = \(j\) => \(\{([^\n]+)\}\),/.exec(src)?.[1];
+    if (!expr) throw new Error("Bot look rule missing");
+    const botLook = new Function("j", "GEAR_NAMES", "FABRIC_NAMES", `return ({${expr}})`) as (j: number, gear: number[], fabric: number[]) => Record<string, number>;
+    const gear = Array(9).fill(0) as number[];
+    const fabric = Array(7).fill(0) as number[];
+    const before = Array.from({ length: 10 }, (_, j) => botLook(j, gear, fabric));
+    const after = Array.from({ length: 10 }, (_, j) => botLook(j, gear, fabric));
+    expect(before).toEqual(after);
+    expect(new Set(before.map((x) => JSON.stringify(x))).size).toBe(10);
+    expect(before[0]).toEqual({operator:1,suit:0,trim:2,gear:3,fabric:0});
     expect(src).toContain("s.look = botLook(cast[s.id])");
   });
 });
