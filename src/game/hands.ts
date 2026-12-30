@@ -1,7 +1,7 @@
 // First-person arms and hands. Built from simple shapes with jointed fingers, so the
 // grip, the support hand and each reload style can be posed without animation clips.
 // Everything is in weapon space: barrel along -Z, grip near the origin (see guns.ts).
-import { BoxGeometry, CapsuleGeometry, CylinderGeometry, Group, Matrix4, Mesh, MeshStandardMaterial, Quaternion, SphereGeometry, Vector3 } from "three";
+import { CapsuleGeometry, CylinderGeometry, Group, Matrix4, Mesh, MeshStandardMaterial, Quaternion, SphereGeometry, Vector3 } from "three";
 
 export type ReloadStyle = "mag" | "bolt" | "shells" | "lever";
 
@@ -57,7 +57,7 @@ function sample(track: Track, t: number): Pose {
 }
 
 let fingerGeo: CapsuleGeometry | undefined;
-let palmGeo: BoxGeometry | undefined;
+let palmGeo: SphereGeometry | undefined;
 let armGeo: CylinderGeometry | undefined;
 let knuckleGeo: SphereGeometry | undefined;
 
@@ -67,21 +67,22 @@ interface Hand {
 }
 /** A hand with its wrist at the origin, fingers along -Z and palm facing -Y. `side` is 1 for the left hand. */
 function makeHand(side: 1 | -1, glove: MeshStandardMaterial, pad: MeshStandardMaterial): Hand {
-  fingerGeo ??= new CapsuleGeometry(0.5, 1, 3, 8).rotateX(Math.PI / 2);
-  palmGeo ??= new BoxGeometry(1, 1, 1);
-  knuckleGeo ??= new SphereGeometry(1, 10, 8);
+  fingerGeo ??= new CapsuleGeometry(0.5, 1, 5, 12).rotateX(Math.PI / 2);
+  palmGeo ??= new SphereGeometry(1, 20, 14);
+  knuckleGeo ??= new SphereGeometry(1, 12, 8);
   const root = new Group();
   root.scale.setScalar(HAND_SIZE);
   const palm = new Mesh(palmGeo, glove);
-  palm.scale.set(0.088, 0.03, 0.1);
+  palm.scale.set(0.045, 0.019, 0.056);
   palm.position.set(0, 0, -0.05);
   root.add(palm);
-  const back = new Mesh(palmGeo, pad);
-  back.scale.set(0.07, 0.008, 0.062);
-  back.position.set(0, 0.018, -0.055);
+  // Soft thumb mound instead of a rectangular armour plate.
+  const back = new Mesh(palmGeo, glove);
+  back.scale.set(0.025, 0.022, 0.034);
+  back.position.set(side * 0.025, -0.003, -0.035);
   root.add(back);
   const heel = new Mesh(knuckleGeo, glove);
-  heel.scale.set(0.04, 0.019, 0.03);
+  heel.scale.set(0.03, 0.017, 0.027);
   heel.position.set(0, 0, -0.008);
   root.add(heel);
 
@@ -89,7 +90,9 @@ function makeHand(side: 1 | -1, glove: MeshStandardMaterial, pad: MeshStandardMa
   const segment = (parent: Group, length: number, radius: number) => {
     const pivot = new Group();
     const mesh = new Mesh(fingerGeo, glove);
-    mesh.scale.set(radius * 2, radius * 2, Math.max(0.001, length - radius * 2) );
+    // The source capsule is two units long; normalize its full length.
+    // Slight overlap conceals the mechanical gaps at bent joints.
+    mesh.scale.set(radius * 2, radius * 1.7, (length + 0.006) / 2);
     mesh.position.z = -length / 2;
     pivot.add(mesh);
     parent.add(pivot);
@@ -106,9 +109,16 @@ function makeHand(side: 1 | -1, glove: MeshStandardMaterial, pad: MeshStandardMa
       chain.push(pivot);
       parent = pivot;
     });
-    const knuckle = new Mesh(knuckleGeo, pad);
-    knuckle.scale.set(0.011, 0.007, 0.011);
-    knuckle.position.set(side * (0.0325 - i * 0.0215), 0.014, -0.096);
+    const tip = chain[2];
+    if (tip) {
+      const nail = new Mesh(palmGeo, pad);
+      nail.scale.set(i === 3 ? 0.005 : 0.006, 0.0015, 0.007);
+      nail.position.set(0, 0.008, -length * 0.12);
+      tip.add(nail);
+    }
+    const knuckle = new Mesh(knuckleGeo, glove);
+    knuckle.scale.set(0.010, 0.005, 0.012);
+    knuckle.position.set(side * (0.0325 - i * 0.0215), 0.010, -0.090);
     root.add(knuckle);
     joints.push(chain);
   });
@@ -117,6 +127,10 @@ function makeHand(side: 1 | -1, glove: MeshStandardMaterial, pad: MeshStandardMa
   thumb.rotation.y = -side * 0.85;
   const thumbTip = segment(thumb, 0.04, 0.0115);
   thumbTip.position.z = -0.045;
+  const thumbNail = new Mesh(palmGeo, pad);
+  thumbNail.scale.set(0.007, 0.0015, 0.009);
+  thumbNail.position.set(0, 0.010, -0.025);
+  thumbTip.add(thumbNail);
 
   return {
     root,
@@ -224,17 +238,18 @@ export interface HandsState {
 
 /** Arms and hands to mount in the first-person weapon group; call `userData.update(state)` every frame. */
 export function createHands(): Group {
-  armGeo ??= new CylinderGeometry(0.036, 0.056, 1, 12, 1).rotateX(Math.PI / 2).translate(0, 0, 0.5);
+  armGeo ??= new CylinderGeometry(0.024, 0.052, 1, 20, 1).rotateX(Math.PI / 2).translate(0, 0, 0.5);
   const group = new Group();
   const sleeve = new MeshStandardMaterial({ color: 0x39444d, roughness: 0.92, metalness: 0 });
-  const glove = new MeshStandardMaterial({ color: 0x23272c, roughness: 0.78, metalness: 0.05 });
-  const pad = new MeshStandardMaterial({ color: 0x4b525a, roughness: 0.55, metalness: 0.15 });
+  // Warm, matte skin and subtle nails: no metallic robot/glove highlights.
+  const glove = new MeshStandardMaterial({ color: 0xb98463, roughness: 0.72, metalness: 0 });
+  const pad = new MeshStandardMaterial({ color: 0xc99c83, roughness: 0.58, metalness: 0 });
   for (const m of [sleeve, glove, pad]) m.userData["shared"] = true;
 
   const arm = (side: 1 | -1) => {
     const hand = makeHand(side, glove, pad);
     const fore = new Mesh(armGeo, sleeve);
-    const cuff = new Mesh(armGeo, pad);
+    const cuff = new Mesh(armGeo, glove);
     group.add(hand.root, fore, cuff);
     return { hand, fore, cuff };
   };
@@ -255,7 +270,7 @@ export function createHands(): Group {
     a.fore.scale.set(1, 1, length);
     a.cuff.position.copy(wrist).addScaledVector(dir, -0.05);
     a.cuff.quaternion.copy(a.fore.quaternion);
-    a.cuff.scale.set(1.12, 1.12, 0.05);
+    a.cuff.scale.set(0.62, 0.62, 0.05);
   };
 
   let key = "";
