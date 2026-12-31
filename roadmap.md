@@ -9,3 +9,7 @@
 - [x] Restore distinct firing sounds and category reload sounds; add master volume.
 - [x] Run automated tests and browser match check.
 - [ ] Owner checks sound quality, smoothness and weapon holds on a real device; sandbox cannot hear or judge real-device performance.
+- [ ] Add username-only signup/login, saved player profile and cross-device account access.
+- [ ] Unlock multiplayer screen after verified sign-in; online match scope awaits owner choice.
+- [ ] Check account creation, second-device sign-in, logout and locked/unlocked access.
+- [ ] Add signed-in friend rooms, public online FFA (up to 4 players) and 1v1 duels; verify with two players.

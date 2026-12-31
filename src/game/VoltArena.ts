@@ -63,6 +63,7 @@ import {
   Shield as Gm,
 } from "lucide-react";
 import "./volt.css";
+import { AccountControls } from "./account";
 import { attachHuman, GEAR_NAMES, FABRIC_NAMES, FIGHTER_SCALE } from "./humans";
 import { createGun } from "./guns";
 import { createHands } from "./hands";
@@ -2456,6 +2457,7 @@ export default function VoltArena() {
                           children: [T.jsx(yo, { size: 17, fill: "currentColor" }), " ENTER ARENA ", T.jsx(ri, { size: 18 })],
                         }),
                         Je,
+                        T.jsx(AccountControls, {}),
                         T.jsxs("div", {
                           className: "volt-loadout",
                           children: [

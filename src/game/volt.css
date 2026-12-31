@@ -1502,6 +1502,20 @@
   flex-wrap: wrap;
   gap: 5px;
 }
+.volt-account { margin-top: 12px; max-width: 390px; }
+.volt-account-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.volt-account-actions .volt-menu-button { font-size: 10px; min-height: 36px; }
+.volt-player-profile { display: grid; gap: 4px; margin-top: 10px; font-size: 12px; }
+.volt-player-profile span { font-size: 9px; overflow-wrap: anywhere; opacity: .75; }
+.volt-account-dialog { background: #0e1c27; color: #e4f3f3; border-color: #375461; width: calc(100% - 32px); }
+.volt-account-form { display: grid; gap: 10px; }
+.volt-account-form label { font-size: 12px; }
+.volt-account-form input { min-height: 44px; width: 100%; background: #08131c; color: #fff; border: 1px solid #42606d; border-radius: 5px; padding: 10px; }
+.volt-account-form input:focus-visible { outline: 2px solid #64dfc6; outline-offset: 2px; }
+.volt-account-dialog .volt-primary { margin-top: 8px; }
+.volt-account-dialog .volt-menu-button { min-height: 40px; }
+.volt-account-dialog [role="alert"] { color: #ffc39d; font-size: 13px; }
+.volt-account-warning { font-size: 12px; color: #b0c6cf; line-height: 1.6; }
 .volt-wardrobe-options button {
   min-height: 29px;
   padding: 3px 7px;
