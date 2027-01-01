@@ -1516,6 +1516,11 @@
 .volt-account-dialog .volt-menu-button { min-height: 40px; }
 .volt-account-dialog [role="alert"] { color: #ffc39d; font-size: 13px; }
 .volt-account-warning { font-size: 12px; color: #b0c6cf; line-height: 1.6; }
+.volt-online-lobby { display: grid; gap: 10px; font-size: 13px; }
+.volt-online-lobby h3 { color: #64dfc6; font-size: 12px; letter-spacing: 2px; margin-top: 12px; }
+.volt-online-lobby input { min-height: 42px; padding: 10px; border: 1px solid #42606d; background: #08131c; border-radius: 4px; }
+.volt-online-lobby li { padding: 6px; border-bottom: 1px solid #375461; }
+.volt-account-dialog { max-height: calc(100svh - 40px); overflow-y: auto; }
 .volt-wardrobe-options button {
   min-height: 29px;
   padding: 3px 7px;

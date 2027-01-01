@@ -5,6 +5,8 @@ import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { accountAddress, normalizeUsername, validUsername, multiplayerUnlocked } from "./accountRules";
+import { OnlineLobby } from "./OnlineLobby";
+import type { ArenaConnection } from "./online";
 
 type Profile = { id: string; username: string };
 const AccountContext = createContext<{ user: User | null; profile: Profile | null; ready: boolean; profileError: string }>({ user: null, profile: null, ready: false, profileError: "" });
@@ -41,7 +43,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   return <AccountContext.Provider value={{ user, profile, ready, profileError }}>{children}</AccountContext.Provider>;
 }
 
-export function AccountControls() {
+export function AccountControls({ onOnlineStart }: { onOnlineStart: (connection: ArenaConnection) => void }) {
   const { user, profile, ready, profileError } = useContext(AccountContext);
   const [open, setOpen] = useState(false);
   const [lobby, setLobby] = useState(false);
@@ -105,7 +107,7 @@ export function AccountControls() {
       <DialogContent className="volt-account-dialog">
         <DialogTitle>Multiplayer access unlocked</DialogTitle>
         <DialogDescription>Welcome, {profile?.username}. Your player account is ready.</DialogDescription>
-        <p>Online battles are not connected yet. Existing arena matches are solo games against bots.</p>
+        {user && profile && <OnlineLobby userId={user.id} username={profile.username} onStart={connection => { setLobby(false); onOnlineStart(connection); }} />}
       </DialogContent>
     </Dialog>
   </div>;

@@ -15,6 +15,13 @@
       "when": 1798703613253,
       "tag": "0001_casual_online_rooms",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798785848796,
+      "tag": "0002_qualify_room_action_parameters",
+      "breakpoints": true
     }
   ]
 }

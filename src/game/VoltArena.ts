@@ -418,6 +418,7 @@ const Hb = 300,
   $o = (n) => Kr(n, n.eye * 0.8);
 class id {
   constructor(e = gs, t = Tb) {
+    ci[0] = "YOU";
     mt(
       this,
       "actors",
@@ -505,6 +506,57 @@ class id {
   }
   get player() {
     return this.actors[0];
+  }
+  connectOnline(connection) {
+    this.online = connection;
+    const members = [connection.players.find(p => p.user_id === connection.userId), ...connection.players.filter(p => p.user_id !== connection.userId && connection.onlineIds.has(p.user_id))].filter(Boolean);
+    this.actors = this.actors.slice(0, members.length);
+    this.actors.forEach((actor, index) => {
+      const member = members[index];
+      actor.netId = member.user_id;
+      ci[index] = member.username;
+      actor.look = botLook(index);
+      actor.weapon = this.weapon;
+      const spawnIndex = connection.players.findIndex(p => p.user_id === member.user_id);
+      const spawn = this.map.spawns[(spawnIndex * 5) % this.map.spawns.length];
+      actor.pos.set(spawn[0], 0, spawn[1]);
+      actor.hp = index ? 0 : 100;
+    });
+    connection.onHit = (from, amount, shot) => {
+      if (this.winner !== null || this.player.hp <= 0 || this.player.shield > 0 || !connection.onlineIds.has(from)) return;
+      this.player.hp = Math.max(0, this.player.hp - amount);
+      this.hurt = .26;
+      if (!this.player.hp) {
+        this.player.deaths++;
+        this.player.respawn = 2.5;
+        connection.award(from, shot);
+      }
+    };
+    connection.onAward = (killer, victim) => {
+      if (killer === connection.userId) this.player.kills++;
+      const killerActor = this.actors.find(a => a.netId === killer);
+      const victimActor = this.actors.find(a => a.netId === victim);
+      if (killerActor && victimActor) this.feed = [`${ci[killerActor.id]}  ›  ${ci[victimActor.id]}`, ...this.feed].slice(0, 4);
+    };
+  }
+  syncOnline(delta, now, playing) {
+    const connection = this.online;
+    if (!connection || connection.closed) return;
+    if (playing && connection.room.started_at) this.time = Math.max(0, Hb - (Date.now() - Date.parse(connection.room.started_at)) / 1000);
+    const blend = 1 - Math.exp(-12 * delta);
+    for (const actor of this.actors.slice(1)) {
+      const state = connection.states.get(actor.netId);
+      if (!state || !connection.onlineIds.has(actor.netId)) { actor.hp = 0; continue; }
+      const target = new B(state.x, state.y, state.z);
+      actor.pos.distanceTo(target) > 5 ? actor.pos.copy(target) : actor.pos.lerp(target, blend);
+      actor.yaw += nd(actor.yaw, state.yaw) * blend;
+      for (const key of ["hp", "kills", "deaths", "damage", "pace", "eye", "recoil", "sliding", "reloading"]) actor[key] = state[key];
+      actor.lift = Math.max(0, state.y);
+    }
+    if (!playing) return;
+    const p = this.player;
+    const q = value => Math.round(value * 100) / 100;
+    connection.sendPlayer({ x: q(p.pos.x), y: q(p.pos.y), z: q(p.pos.z), yaw: q(p.yaw), hp: p.hp, kills: p.kills, deaths: p.deaths, damage: p.damage, pace: q(p.pace), eye: q(p.eye), recoil: q(this.recoil), sliding: q(this.slide), reloading: q(this.reload) }, now);
   }
   get rows() {
     return [...this.actors].sort((e, t) => t.kills - e.kills || e.deaths - t.deaths || t.damage - e.damage || e.id - t.id);
@@ -610,6 +662,14 @@ class id {
           ));
     }
     for (const [c, u] of o) {
+      if (this.online && c.id !== 0) {
+        const amount = Math.min(u, c.hp);
+        this.online.hit(c.netId, amount);
+        e.damage += amount;
+        this.hit = .19;
+        this.damageEvents.push({ id: ++this.hitCount, amount, position: Kr(c, c.eye + .7), time: this.elapsed });
+        continue;
+      }
       const h = Math.min(u, c.hp);
       ((c.hp -= h),
         (e.damage += h),
@@ -767,14 +827,14 @@ class id {
         (this.recoil *= Math.exp(-13 * e)),
         (this.damageEvents = this.damageEvents.filter((r) => this.elapsed - r.time < 0.8)),
         (this.beams = this.beams.filter((r) => (r.age -= e) > 0)));
-      for (const r of this.actors)
+      for (const r of this.online ? [this.player] : this.actors)
         ((r.sliding = Math.max(0, r.sliding - e)),
           (r.recoil *= Math.exp(-16 * e)),
           (r.cooldown = Math.max(0, r.cooldown - e)),
           (r.shield = Math.max(0, r.shield - e)),
           !r.hp && (r.respawn -= e) <= 0 && this.spawn(r));
       this.player.hp > 0 && this.updatePlayer(e, t, i);
-      for (let r = 1; r < this.actors.length && this.winner === null; r++) this.actors[r].hp && this.bot(this.actors[r], e);
+      if (!this.online) for (let r = 1; r < this.actors.length && this.winner === null; r++) this.actors[r].hp && this.bot(this.actors[r], e);
       this.advanceClock(0);
     }
   }
@@ -1155,6 +1215,7 @@ function Wb(n) {
     he(),
     {
       canvas: e.domElement,
+      debugRemotes: () => f.map(actor => ({ position: actor.root.position.toArray(), visible: actor.root.visible })),
       render($, H, Q, ce, xe) {
         (c !== $.map && d($.map),
           z !== ce.quality &&
@@ -2141,6 +2202,9 @@ const sd = () => ({ keys: new Set(), dx: 0, dy: 0, actions: new Set(), moveX: 0,
       .padStart(2, "0")}:${(e % 60).toString().padStart(2, "0")}`;
   };
 export default function VoltArena() {
+  const network = Oe.useRef(null);
+  const [onlineRoom, setOnlineRoom] = Oe.useState(null);
+  Oe.useEffect(() => () => { void network.current?.close(); }, []);
   const n = Oe.useRef(null),
     e = Oe.useRef(null),
     t = Oe.useRef(null);
@@ -2194,6 +2258,12 @@ export default function VoltArena() {
     }, []),
     Le = Oe.useCallback(
       (Z) => {
+        if (Z === "briefing" && network.current) {
+          void network.current.close();
+          network.current = null;
+          setOnlineRoom(null);
+          i.current = new id(Va(X.current.equipped));
+        }
         ((s.current = Z),
           o(Z),
           c(i.current.snapshot()),
@@ -2224,6 +2294,17 @@ export default function VoltArena() {
       return;
     }
     ((Z.canvas.tabIndex = 0), Z.canvas.setAttribute("aria-label", "3D arena"), (e.current = Z));
+    if (import.meta.env.DEV) Object.defineProperty(window, "__voltOnline", { configurable: true, get: () => ({
+      phase: s.current,
+      local: i.current.player.pos.toArray(),
+      actors: i.current.actors.map(actor => ({ id: actor.netId, hp: actor.hp, kills: actor.kills, deaths: actor.deaths, position: actor.pos.toArray() })),
+      remotes: Z.debugRemotes(),
+      online: !!i.current.online,
+      ready: !!network.current?.ready,
+      // Dev-only fixture: clear lane for a real fire()/network damage check.
+      prepareShot: () => { const sim = i.current; sim.player.pos.set(0, 0, 0); sim.player.yaw = 0; sim.player.shield = 0; sim.pitch = 0; },
+      targetLane: () => { const sim = i.current; sim.player.pos.set(0, 0, -4); sim.player.shield = 0; },
+    }) });
     let L = 0,
       ft = 0,
       je = 0,
@@ -2273,6 +2354,7 @@ export default function VoltArena() {
         var de, ve;
         const re = ft ? (D - ft) / 1e3 : 0,
           K = Math.min(0.1, re);
+        i.current.syncOnline(K, D, ke());
         if (((ft = D), ke() && K > 0)) {
           const Se = Math.ceil(K / 0.011111111111111112),
             { keys: Ge, dx: pe, dy: Ke, moveX: Ue, moveY: Ae, actions: nt } = r.current,
@@ -2341,6 +2423,7 @@ export default function VoltArena() {
       document.addEventListener("visibilitychange", oe),
       (L = requestAnimationFrame(we)),
       () => {
+        if (import.meta.env.DEV) delete window.__voltOnline;
         (cancelAnimationFrame(L),
           ze.forEach(([D, re]) => window.removeEventListener(D, re)),
           document.removeEventListener("pointerlockchange", C),
@@ -2407,7 +2490,7 @@ export default function VoltArena() {
               }),
               T.jsxs("div", {
                 className: "volt-local",
-                children: [T.jsx("i", {}), " OFFLINE SYSTEM ", T.jsx("span", { children: "•" }), " LOCAL MATCH"],
+                children: [T.jsx("i", {}), onlineRoom ? " ONLINE SYSTEM " : " OFFLINE SYSTEM ", T.jsx("span", { children: "•" }), onlineRoom ? ` ${onlineRoom.mode.toUpperCase()} · ${onlineRoom.code}` : " LOCAL MATCH"],
               }),
             ],
           }),
@@ -2457,7 +2540,15 @@ export default function VoltArena() {
                           children: [T.jsx(yo, { size: 17, fill: "currentColor" }), " ENTER ARENA ", T.jsx(ri, { size: 18 })],
                         }),
                         Je,
-                        T.jsx(AccountControls, {}),
+                        T.jsx(AccountControls, { onOnlineStart: (connection) => {
+                          network.current = connection;
+                          const match = new id(Va(X.current.equipped), Tb);
+                          match.connectOnline(connection);
+                          i.current = match;
+                          setOnlineRoom(connection.room);
+                          he(0);
+                          Le("playing");
+                        } }),
                         T.jsxs("div", {
                           className: "volt-loadout",
                           children: [
@@ -2626,7 +2717,7 @@ export default function VoltArena() {
                   children: [
                     T.jsxs("div", { className: "volt-kicker", children: [T.jsx("span", {}), " SIMULATION SUSPENDED"] }),
                     T.jsxs("h2", { children: ["Paused", T.jsx("span", { children: "." })] }),
-                    T.jsx("p", { children: "The clock and combat stop until you return." }),
+                    T.jsx("p", { children: onlineRoom ? "The online match continues while you are paused." : "The clock and combat stop until you return." }),
                     T.jsxs("button", {
                       className: "volt-primary",
                       disabled: !!u,
